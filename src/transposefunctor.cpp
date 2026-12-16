@@ -549,6 +549,14 @@ void TransposeFunctor::ApplyCapoArrangement()
             }
             plan.harm->SetType(AddTypeToken(plan.harm->GetType(), "guitar-chord-shape"));
             m_capoTransposedHarmIDs.insert(plan.harm->GetID());
+            // The shape is transposed by `plan.semitones`. A whole number of octaves means the capo has absorbed
+            // the transposition and returned the shape to the very chord it was written for - a chord symbol
+            // carries no octave, so the name above is unchanged too. The written `<chordDef>` then still
+            // describes the right grip, and is exactly what the untransposed score shows: keep it rather than
+            // re-planning, as long as it is a complete fingering. This holds whether or not the planner could
+            // read the chord itself, so a quality it does not know keeps its diagram here.
+            if ((plan.semitones % 12 == 0) && plan.harm->HasChordDef() && ReadFingering(plan.harm->GetChordDef()))
+                continue;
             if (!plan.fingering) {
                 plan.harm->ResetHarmLog();
                 plan.harm->ResetChordDef();
