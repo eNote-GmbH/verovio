@@ -57,6 +57,8 @@ namespace {
         if (quality == "add9") return ChordFormula{ { 0, 2, 4, 7 }, { 0, 2, 4 }, 4, -1 };
         if (quality == "6") return ChordFormula{ { 0, 4, 7, 9 }, { 0, 4, 9 }, 4, -1 };
         if (quality == "6add9") return ChordFormula{ { 0, 2, 4, 7, 9 }, { 0, 2, 4, 9 }, 4, -1 };
+        // The power chord: root and fifth, no third.
+        if (quality == "5") return ChordFormula{ { 0, 7 }, { 0, 7 }, -1, -1 };
         return std::nullopt;
     }
 
@@ -541,8 +543,17 @@ std::optional<CapoChord> ParseCapoChord(const std::u32string &label)
     size_t qualityEnd = position;
     while (qualityEnd > qualityStart && label[qualityEnd - 1] == U' ') --qualityEnd;
     std::string quality = ToAscii(label.substr(qualityStart, qualityEnd - qualityStart));
+    // Parentheses only group a suffix - "m(sus4)", "(omit3)" - and change no notes.
+    quality.erase(std::remove_if(quality.begin(), quality.end(), [](char c) { return c == '(' || c == ')'; }),
+        quality.end());
     if (quality == "min" || quality == "minor")
         quality = "m";
+    // With the third suspended, the minor changes no notes: Dm(sus4) is played as Dsus4.
+    else if (quality == "msus4" || quality == "msus2")
+        quality = quality.substr(1);
+    // A third left out is the power chord, D5.
+    else if (quality == "no3" || quality == "omit3")
+        quality = "5";
     else if (quality == "min7")
         quality = "m7";
     else if (quality == "M7" || quality == "delta7")
